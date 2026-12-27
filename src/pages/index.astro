@@ -1,0 +1,193 @@
+---
+import { getCollection, render } from 'astro:content';
+import Entry from '../components/Entry.astro';
+import Section from '../components/Section.astro';
+import { Content as About } from '../content/about.md';
+import TwoColumns from '../layouts/TwoColumns.astro';
+import { sections, site } from '../site';
+
+const byOrder = (a: { data: { order: number } }, b: { data: { order: number } }) =>
+  a.data.order - b.data.order;
+
+const experience = await Promise.all(
+  (await getCollection('experience'))
+    .sort(byOrder)
+    .map(async (entry) => ({ ...entry.data, Content: (await render(entry)).Content })),
+);
+const projects = await Promise.all(
+  (await getCollection('projects')).sort(byOrder).map(async (entry) => ({
+    ...entry.data,
+    page: entry.data.hasPage ? `/projects/${entry.id}/` : undefined,
+    Content: (await render(entry)).Content,
+  })),
+);
+
+const links = [
+  { label: 'Ask about me', href: '/ask/' },
+  { label: 'LinkedIn', href: site.linkedin },
+  { label: 'GitHub', href: site.github },
+];
+---
+
+<TwoColumns sections={sections} links={links}>
+  <Fragment slot="intro">
+    <h1>{site.name}</h1>
+    <p class="role">{site.role}</p>
+    <p class="tagline">{site.tagline}</p>
+  </Fragment>
+
+  <Section id="about" title="About">
+    <div class="prose about">
+      <About />
+    </div>
+  </Section>
+
+  <Section id="experience" title="Experience">
+    <ol>
+      {experience.map(({ company, formerly, dates, title, earlierTitles, tech, Content }) => (
+        <Entry
+          title={title}
+          subtitle={formerly ? `${company} (formerly ${formerly})` : company}
+          dates={dates}
+        >
+          {earlierTitles.length > 0 && (
+            <ol class="titles" aria-label={`Earlier titles at ${company}`}>
+              {earlierTitles.map((earlier) => (
+                <li>
+                  <span>{earlier.name}</span>
+                  <span class="mono">{earlier.dates}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          <div class="prose body">
+            <Content />
+          </div>
+          {tech.length > 0 && (
+            <ul class="tech mono" aria-label="Technologies">
+              {tech.map((name) => (
+                <li>{name}</li>
+              ))}
+            </ul>
+          )}
+        </Entry>
+      ))}
+    </ol>
+  </Section>
+
+  <Section id="projects" title="Projects">
+    <ol>
+      {projects.map(({ title, kind, year, links, page, Content }) => (
+        <Entry title={title} href={page} subtitle={kind} dates={year}>
+          <div class="prose body">
+            <Content />
+          </div>
+          {links.length > 0 && (
+            <ul class="links">
+              {links.map(({ label, href }) => (
+                <li>
+                  <a href={href}>{label}</a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Entry>
+      ))}
+    </ol>
+  </Section>
+
+  <Section id="education" title="Education">
+    <ol>
+      <Entry
+        title="Master of Science (Technology)"
+        subtitle="Computer Science, Aalto University"
+        dates="2021 – 2025"
+      >
+        <p class="body">
+          Major in Software Systems and Technologies. I spent spring 2022 on exchange at KAIST in
+          South Korea.
+        </p>
+      </Entry>
+      <Entry
+        title="Bachelor of Science (Technology)"
+        subtitle="Computer Science, Aalto University"
+        dates="2018 – 2021"
+      />
+    </ol>
+  </Section>
+
+  <Section id="contact" title="Contact">
+    <p>
+      The best way to reach me is <a href={site.linkedin}>LinkedIn</a>.
+    </p>
+  </Section>
+</TwoColumns>
+
+<style>
+  h1 {
+    font-size: clamp(2.25rem, 1.8rem + 2vw, 2.875rem);
+    font-weight: 650;
+    letter-spacing: -0.03em;
+    line-height: 1.02;
+  }
+
+  .role {
+    margin-top: 0.875rem;
+    font-size: 1.1875rem;
+    font-weight: 500;
+  }
+
+  .tagline {
+    margin-top: 0.5rem;
+    max-width: 30ch;
+    color: var(--muted);
+  }
+
+  .about {
+    font-size: 1.1875rem;
+    line-height: 1.55;
+  }
+
+  .body {
+    margin-top: 0.75rem;
+  }
+
+  .titles {
+    margin-top: 0.75rem;
+    padding-left: 1rem;
+    border-left: 1px solid var(--line);
+  }
+
+  .titles li {
+    display: grid;
+    color: var(--muted);
+  }
+
+  .titles li + li {
+    margin-top: 0.25rem;
+  }
+
+  @media (min-width: 40rem) {
+    .titles li {
+      grid-template-columns: 1fr auto;
+      align-items: baseline;
+    }
+  }
+
+  .tech,
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin-top: 0.875rem;
+  }
+
+  .links {
+    margin-top: 0.5rem;
+  }
+
+  .links a {
+    display: inline-block;
+    padding-block: 0.3rem;
+  }
+</style>

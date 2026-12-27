@@ -1,0 +1,111 @@
+# Tuomas Salminen
+
+Full-stack developer in Finland. He builds web products end to end, from React interfaces to the services behind them.
+Speaks Finnish (native) and English (fluent).
+
+- LinkedIn, the best way to reach him: https://www.linkedin.com/in/tuomas-t-salminen
+- GitHub: https://github.com/tuomassalminen
+- Website: https://tuomassalminen.dev
+
+## Current job: Netvisor Solutions, 2023 – now
+
+Netvisor Solutions was called Visma Solutions until the end of 2026. Tuomas works on Netvisor Sign (formerly Visma Sign),
+a Nordic e-signature and contract management service used by over 70,000 companies.
+
+He has worked there since May 2023, and his title has changed twice:
+
+- Software Developer, May 2026 – now
+- Junior Software Developer, Nov 2024 – May 2026
+- Software Developer Trainee, May 2023 – Oct 2024. He started as a summer trainee and continued alongside his studies.
+
+He works mostly on contract management, forms and integrations with other systems. His work covers both the frontend, in React
+and TypeScript, and the backend, in PHP and C#/.NET. He also does a lot of test automation and code review.
+
+In 2025 he was named Visma Solutions' Employee of the Year, one of four people chosen from about 500.
+
+## Working with coding agents
+
+He writes most of his code with coding agents now, mainly Claude Code, and takes responsibility for checking what they
+produce. He has also helped his team start using them.
+
+## Aalto University: Research Assistant, 2021 – 2023
+
+He helped design and build DevXLab from scratch in a team of two to four developers. For six months he was its only
+developer, working part-time. He worked full-time in the summers and part-time otherwise.
+
+DevXLab is a research platform for studying developer experience. It asks software developers how their work is going while
+they are doing it. Participants answer short questionnaires in a phone app, and researchers run studies from a web dashboard.
+
+- The first version had a React Native app and a Python (FastAPI) and PostgreSQL backend.
+- In summer 2022 he and one other developer started rewriting it in TypeScript, with a GraphQL API on Node.js and MongoDB. Two
+  more developers joined that autumn, and the team of four finished the rewrite and released the first beta to testers.
+- He worked on authentication, scheduled push notifications, controls that let participants see and delete their data, and
+  CI/CD with GitHub Actions.
+
+## Aalto University: Teaching Assistant, 2021 – 2022
+
+He was a teaching assistant on the Software Testing and Quality Assurance course for two terms, and also on Software
+Architectures.
+
+## Education
+
+- **Master of Science (Technology), Aalto University, 2021 – 2025.** Computer Science, with a major in Software Systems and
+  Technologies. He spent spring 2022 on exchange at KAIST in South Korea, where he studied computer vision and AI ethics.
+- **Bachelor of Science (Technology), Aalto University, 2018 – 2021.** Computer Science, with a minor in Digital Systems and
+  Design.
+
+## Master's thesis: Contract review with large language models, 2025
+
+He wrote it in collaboration with his employer, Visma Solutions. It studied how well language models find clauses in contracts,
+how much fine-tuning improves the results, and which clauses are the easiest and the hardest to find.
+
+- **Data:** CUAD, a public dataset of commercial contracts in which legal experts have marked 41 kinds of clauses. He trained on
+  405 contracts and tested on 98 others, with 4,018 questions in total.
+- **Models:** GPT-4o, GPT-4o-mini, Llama 3.1 8B, BERT and DistilBERT. He fine-tuned all of them except GPT-4o, which would have
+  cost too much.
+- **Llama:** whole contracts didn't fit in memory during training, so he trained it on summaries written by GPT-4o that kept the
+  marked clauses.
+
+| Model                        | F1, all questions | F1, questions with an answer |
+| ---------------------------- | ----------------- | ---------------------------- |
+| GPT-4o-mini, fine-tuned      | 93.3              | 82.0                         |
+| DistilBERT, fine-tuned       | 87.6              | 75.9                         |
+| BERT, fine-tuned             | 87.3              | 66.3                         |
+| GPT-4o, not fine-tuned       | 87.2              | 62.8                         |
+| GPT-4o-mini, not fine-tuned  | 83.8              | 51.2                         |
+| Llama 3.1 8B, fine-tuned     | 82.2              | 51.8                         |
+| Llama 3.1 8B, not fine-tuned | 68.4              | 36.1                         |
+
+- **Main result:** the fine-tuned GPT-4o-mini beat the larger GPT-4o, which was not fine-tuned.
+- **Reading the scores:** in 71% of cases the contract has no such clause, so a model that always answered "not found" would
+  score 71.3 on all questions.
+- **Easy and hard clauses:** the fine-tuned GPT-4o-mini always found the contract's name and parties. It missed 10 of 30 minimum
+  commitments and 8 of 16 volume restrictions, so a person should still check the harder clauses.
+- **Limits:** all the contracts are in English and from the United States, and no lawyers evaluated the answers.
+
+Links:
+
+- About the thesis: https://tuomassalminen.dev/projects/contract-review-llms/
+- The thesis: https://aaltodoc.aalto.fi/items/8fb83fe1-f44e-4837-9797-0d7e10dcad7e
+- The code: https://github.com/tuomassalminen/contract-review-with-llm
+
+## Bachelor's thesis: 3D graphics in the browser, 2021
+
+The thesis is in Finnish and introduces WebGL from a web developer's point of view. For it he made a small ball game in
+WebGL 2 and wrote the physics himself. The rendering helpers were adapted from the book Real-Time 3D Graphics with WebGL 2. He
+measured how the number of balls affects drawing time, and found that checking every pair of balls for collisions on the processor
+quickly became the bottleneck.
+
+He has since rebuilt the game for his website, where the collision checks run in a Web Worker. It can be played at
+https://tuomassalminen.dev/projects/webgl-physics/
+
+## This website
+
+A static site built with Astro and TypeScript and hosted on Cloudflare. Browser tests, including accessibility checks, run
+on every change.
+
+## Technologies
+
+- **In his current job:** TypeScript, React, PHP, C#, .NET, MySQL, Google Cloud, Playwright
+- **At Aalto, 2021 – 2023:** React Native, Node.js, GraphQL, MongoDB, Next.js, Python, FastAPI, PostgreSQL, Cypress, Detox, Jest
+- **In his theses:** Python, PyTorch, Hugging Face Transformers, QLoRA, the OpenAI fine-tuning API, WebGL 2, Web Workers

@@ -1,0 +1,210 @@
+---
+import { maxQuestionLength } from '../ask/conversation';
+
+interface Props {
+  linkedin: string;
+}
+
+const { linkedin } = Astro.props;
+
+const examples = [
+  'What does Tuomas work on now?',
+  'What did he find out in his master’s thesis?',
+  'What has he built with TypeScript?',
+];
+---
+
+<div data-chat>
+  <p data-unavailable>
+    The chat needs JavaScript. You can also ask me on <a href={linkedin}>LinkedIn</a>.
+  </p>
+
+  <div data-available hidden>
+    <div class="examples" data-examples>
+      {examples.map((example) => (
+        <button type="button">{example}</button>
+      ))}
+    </div>
+
+    <div class="log" role="log" aria-label="Conversation" data-log></div>
+
+    <form data-form>
+      <label for="question">Your question</label>
+      <div class="row">
+        <input
+          id="question"
+          type="text"
+          maxlength={maxQuestionLength}
+          autocomplete="off"
+          enterkeyhint="send"
+          required
+        />
+        <button type="submit" class="primary">
+          Ask
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  import { latestTurns, type Turn } from '../ask/conversation';
+
+  const link = /(https:\/\/\S+[^\s.,;:!?)"'])/;
+
+  const messageFor = (status?: number) =>
+    status === 429
+      ? 'That was a lot of questions in a short time. Please try again in a minute.'
+      : 'I couldn’t get an answer. Please try again later.';
+
+  const root = document.querySelector<HTMLElement>('[data-chat]');
+
+  if (root) {
+    const find = <Kind extends HTMLElement>(selector: string) =>
+      root.querySelector<Kind>(selector)!;
+    const log = find('[data-log]');
+    const form = find<HTMLFormElement>('[data-form]');
+    const input = find<HTMLInputElement>('#question');
+    const examples = find('[data-examples]');
+
+    let turns: Turn[] = [];
+    let waiting = false;
+
+    const withLinks = (text: string) =>
+      text.split(link).map((part) => {
+        if (!link.test(part)) return part;
+        const anchor = document.createElement('a');
+        anchor.href = part;
+        anchor.textContent = part;
+        return anchor;
+      });
+
+    const addToLog = (kind: 'question' | 'answer' | 'notice', text: string) => {
+      const entry = document.createElement('p');
+      entry.dataset.kind = kind;
+      entry.append(...withLinks(text));
+      log.append(entry);
+      return entry;
+    };
+
+    const fetchAnswer = async (conversation: Turn[]) => {
+      const response = await fetch('/api/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ turns: latestTurns(conversation) }),
+      }).catch(() => undefined);
+      if (!response?.ok) return { failure: messageFor(response?.status) };
+      const { answer } = (await response.json()) as { answer: string };
+      return { answer };
+    };
+
+    const ask = async (question: string) => {
+      if (waiting || !question) return;
+      waiting = true;
+      examples.hidden = true;
+      input.value = '';
+      addToLog('question', question);
+      const thinking = addToLog('notice', 'Looking for an answer…');
+
+      const conversation: Turn[] = [...turns, { role: 'user', content: question }];
+      const { answer, failure } = await fetchAnswer(conversation);
+      thinking.remove();
+      if (answer) {
+        turns = [...conversation, { role: 'assistant', content: answer }];
+        addToLog('answer', answer);
+      } else {
+        addToLog('notice', failure!);
+        input.value ||= question;
+      }
+      waiting = false;
+    };
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      void ask(input.value.trim());
+    });
+    examples.addEventListener('click', ({ target }) => {
+      if (!(target instanceof HTMLButtonElement)) return;
+      input.focus();
+      void ask(target.textContent.trim());
+    });
+
+    find('[data-unavailable]').hidden = true;
+    find('[data-available]').hidden = false;
+  }
+</script>
+
+<style>
+  .examples:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .log > :global(p) {
+    margin-bottom: 1rem;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  .log > :global([data-kind='question']) {
+    padding-left: 0.875rem;
+    border-left: 2px solid var(--accent);
+    font-weight: 600;
+  }
+
+  .log > :global([data-kind='notice']) {
+    color: var(--muted);
+  }
+
+  .log > :global([data-kind]:last-child) {
+    margin-bottom: 2rem;
+  }
+
+  label {
+    display: block;
+    margin-bottom: 0.375rem;
+    color: var(--muted);
+  }
+
+  .row {
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  input,
+  button {
+    min-height: 2.75rem;
+    border: 1px solid var(--muted);
+    border-radius: 4px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.25rem 0.75rem;
+  }
+
+  button {
+    padding: 0.25rem 1rem;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  @media print {
+    form,
+    .examples:not([hidden]) {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,143 @@
+@import '@fontsource-variable/schibsted-grotesk';
+@import '@fontsource-variable/spline-sans-mono';
+
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#f6f6f4, #181817);
+  --text: light-dark(#23221f, #e6e5e1);
+  --muted: light-dark(#4b4944, #c0beb6);
+  --line: light-dark(#dddcd7, #33322f);
+  --accent: light-dark(#2f43b8, #a9b5ff);
+
+  --sans: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --mono: 'Spline Sans Mono Variable', ui-monospace, monospace;
+
+  --gutter: clamp(1.25rem, 5vw, 3rem);
+  --readable-width: 42rem;
+  --columns-top: clamp(2.5rem, 10vh, 5.5rem);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+ul,
+ol {
+  padding: 0;
+  /* Safari stops announcing lists as lists with "none", but not with an empty marker. */
+  list-style-type: '';
+}
+
+a {
+  color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.prose > * + * {
+  margin-top: 1em;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--gutter);
+  top: 0.75rem;
+  z-index: 1;
+  padding: 0.5rem 0.75rem;
+  background: var(--accent);
+  color: var(--bg);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+@media print {
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+  }
+
+  nav,
+  button,
+  .skip-link {
+    display: none;
+  }
+}

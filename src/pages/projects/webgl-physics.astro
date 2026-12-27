@@ -1,0 +1,130 @@
+---
+import { getEntry } from 'astro:content';
+import BallGame from '../../components/BallGame.astro';
+import Section from '../../components/Section.astro';
+import TwoColumns from '../../layouts/TwoColumns.astro';
+import { site } from '../../site';
+
+const { title, kind, year, links } = (await getEntry('projects', 'webgl-physics'))!.data;
+
+const sections = [
+  { id: 'game', label: 'The ball game' },
+  { id: 'physics', label: 'How the physics works' },
+  { id: 'speed', label: 'What made it slow' },
+  { id: 'changes', label: 'Changes since 2021' },
+];
+---
+
+<TwoColumns
+  title={title}
+  description="My bachelor’s thesis: a small ball game in WebGL 2 with hand-written physics, playable in the browser."
+  sections={sections}
+  links={links}
+>
+  <Fragment slot="intro">
+    <a class="home" href="/">
+      {site.name}
+    </a>
+    <h1>{title}</h1>
+    <p class="kind">
+      {kind}, {year}
+    </p>
+  </Fragment>
+
+  <Section id="game" title="The ball game">
+    <div class="intro">
+      <p>You are the coloured ball. Push the others off the platform.</p>
+    </div>
+    <BallGame />
+  </Section>
+
+  <Section id="physics" title="How the physics works">
+    <div class="prose">
+      <p>
+        I made this game as part of my bachelor’s thesis at Aalto University,{' '}
+        <cite lang="fi">WebGL ja 3D-grafiikka selaimessa</cite> (WebGL and 3D graphics in the
+        browser). The thesis is in Finnish and the text is not public, but it is listed in{' '}
+        <a href={links[0].href}>Aalto’s archive</a>. I wrote the physics myself and didn’t use a
+        physics engine.
+      </p>
+      <p>
+        Every ball has a position and a velocity, which are updated 60 times a second. Gravity,
+        friction and collisions change the velocity, and the velocity moves the ball. When a ball
+        lands on the platform, it bounces up at half the speed it came down with.
+      </p>
+      <p>
+        All the balls are the same size, so to see if two of them touch, I only need the distance
+        between their centres. If it is less than two radii, the balls are moved apart and their
+        velocities change in the direction of the hit. The ball you control weighs a bit more than
+        the others, so it pushes them harder than they push it.
+      </p>
+    </div>
+  </Section>
+
+  <Section id="speed" title="What made it slow">
+    <div class="prose">
+      <p>
+        The game slowed down quickly when I added more balls. In every step it checks each ball
+        against all the others to see if they touch, and with 1,000 balls that is already about
+        500,000 checks.
+      </p>
+      <p>
+        I measured this in the thesis. With collisions on, the processor was almost fully loaded,
+        but the graphics card used only a few percent of its power, because it had to wait for the
+        checks before it could draw anything. With collisions off, the graphics card ran at almost
+        100 percent.
+      </p>
+      <p>
+        In this version the checks run in a Web Worker, so drawing doesn’t have to wait for them.
+        With 3,000 balls the game can still slow down, but looking around stays smooth. The checking
+        itself works the same way as before. In the thesis I suggested dividing the world into
+        smaller areas and only comparing balls in the same area, but I haven’t done that yet.
+      </p>
+    </div>
+  </Section>
+
+  <Section id="changes" title="Changes since 2021">
+    <div class="prose">
+      <p>
+        The original game loaded the ball model from a Python server on my own computer, so I
+        couldn’t put it on this site as it was. I rebuilt it for this page and kept most of the
+        physics.
+      </p>
+      <p>
+        I also fixed some bugs from the original. Holding the jump key shot the ball far too high,
+        and steering stopped working when the ball was going up or down fast. Two balls could be
+        pulled back together right after they hit each other, and a ball that had fallen over the
+        edge could pop back up onto the platform.
+      </p>
+      <p>
+        The drawing code is new. The original sent the graphics card a separate draw command for
+        every ball, but now one command draws them all. I also added shadows and touch buttons for
+        phones, and made the platform smaller so that it fits the page better.
+      </p>
+    </div>
+  </Section>
+</TwoColumns>
+
+<style>
+  .home {
+    display: inline-block;
+    margin-bottom: 1rem;
+    padding-block: 0.3rem;
+  }
+
+  h1 {
+    font-size: clamp(1.875rem, 1.6rem + 1.2vw, 2.25rem);
+    font-weight: 650;
+    letter-spacing: -0.025em;
+    line-height: 1.08;
+  }
+
+  .kind {
+    margin-top: 0.875rem;
+    color: var(--muted);
+  }
+
+  .intro {
+    margin-bottom: 1.25rem;
+  }
+</style>

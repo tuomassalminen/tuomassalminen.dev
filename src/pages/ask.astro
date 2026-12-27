@@ -1,0 +1,70 @@
+---
+import Chat from '../components/Chat.astro';
+import Section from '../components/Section.astro';
+import TwoColumns from '../layouts/TwoColumns.astro';
+import { site } from '../site';
+
+const sections = [
+  { id: 'chat', label: 'Ask a question' },
+  { id: 'how-it-works', label: 'How it works' },
+];
+const links = [
+  { label: 'LinkedIn', href: site.linkedin },
+  { label: 'GitHub', href: site.github },
+];
+---
+
+<TwoColumns
+  title="Ask about me"
+  description="Ask an assistant about my work, studies and projects."
+  sections={sections}
+  links={links}
+>
+  <Fragment slot="intro">
+    <a class="home" href="/">
+      {site.name}
+    </a>
+    <h1>Ask about me</h1>
+  </Fragment>
+
+  <Section id="chat" title="Ask a question">
+    <p class="intro">
+      An assistant answers questions about my work, studies and projects. It can be wrong, so check
+      with me on <a href={site.linkedin}>LinkedIn</a> if something is important.
+    </p>
+    <Chat linkedin={site.linkedin} />
+  </Section>
+
+  <Section id="how-it-works" title="How it works">
+    <div class="prose">
+      <p>
+        The answers are written by Claude Haiku 5.5, a language model made by Anthropic. I have
+        given it a text about my background and asked it to use only that, and to say so when it
+        doesn’t know.
+      </p>
+      <p>
+        Your questions are sent to Anthropic to get an answer, and Anthropic may keep them for a
+        limited time. This site doesn’t save them, but please don’t write anything private.
+      </p>
+    </div>
+  </Section>
+</TwoColumns>
+
+<style>
+  .home {
+    display: inline-block;
+    margin-bottom: 1rem;
+    padding-block: 0.3rem;
+  }
+
+  h1 {
+    font-size: clamp(1.875rem, 1.6rem + 1.2vw, 2.25rem);
+    font-weight: 650;
+    letter-spacing: -0.025em;
+    line-height: 1.08;
+  }
+
+  .intro {
+    margin-bottom: 1.5rem;
+  }
+</style>

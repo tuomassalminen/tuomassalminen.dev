@@ -1,0 +1,52 @@
+---
+import type { ComponentProps } from 'astro/types';
+import Sidebar from '../components/Sidebar.astro';
+import Base from './Base.astro';
+
+interface Props extends ComponentProps<typeof Base>, ComponentProps<typeof Sidebar> {}
+
+const { sections, links, ...base } = Astro.props;
+---
+
+<Base {...base}>
+  <a class="skip-link" href="#content">
+    Skip to content
+  </a>
+  <div class="page">
+    <Sidebar sections={sections} links={links}>
+      <slot name="intro" />
+    </Sidebar>
+
+    <main id="content" tabindex="-1">
+      <slot />
+    </main>
+  </div>
+</Base>
+
+<style>
+  .page {
+    max-width: calc(var(--readable-width) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding: 3.5rem var(--gutter) 2rem;
+    display: grid;
+    gap: 3rem;
+  }
+
+  main {
+    min-width: 0;
+    outline: none;
+  }
+
+  @media (min-width: 60rem) {
+    .page {
+      max-width: 70rem;
+      grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
+      gap: 5rem;
+      padding-block: 0;
+    }
+
+    main {
+      padding-block: var(--columns-top) 6rem;
+    }
+  }
+</style>

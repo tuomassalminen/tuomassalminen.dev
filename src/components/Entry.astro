@@ -1,0 +1,49 @@
+---
+interface Props {
+  title: string;
+  dates: string;
+  subtitle?: string;
+  href?: string;
+}
+
+const { title, dates, subtitle, href } = Astro.props;
+---
+
+<li class="entry">
+  <p class="mono dates">{dates}</p>
+  <div>
+    <h3>{href ? <a href={href}>{title}</a> : title}</h3>
+    {subtitle && <p class="subtitle">{subtitle}</p>}
+    <slot />
+  </div>
+</li>
+
+<style>
+  .entry {
+    display: grid;
+    gap: 0.25rem 1.5rem;
+  }
+
+  .entry + .entry {
+    margin-top: 2.5rem;
+  }
+
+  h3 {
+    font-size: 1.125rem;
+  }
+
+  .dates {
+    line-height: 1.35rem;
+  }
+
+  .subtitle {
+    margin-top: 0.125rem;
+    color: var(--muted);
+  }
+
+  @media (min-width: 40rem) {
+    .entry {
+      grid-template-columns: 7.5rem minmax(0, 1fr);
+    }
+  }
+</style>

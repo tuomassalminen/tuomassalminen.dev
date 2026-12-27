@@ -1,0 +1,26 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Page not found" noindex>
+  <main>
+    <h1>Page not found</h1>
+    <p>
+      There is nothing at this address. <a href="/">Go to the front page</a>.
+    </p>
+  </main>
+</Base>
+
+<style>
+  main {
+    max-width: 40rem;
+    margin-inline: auto;
+    padding: 20vh var(--gutter);
+  }
+
+  h1 {
+    margin-bottom: 0.75rem;
+    font-size: 2rem;
+    letter-spacing: -0.02em;
+  }
+</style>

@@ -1,0 +1,48 @@
+<button type="button" class="mono" data-theme-toggle hidden></button>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+  const root = document.documentElement;
+  const systemPrefersDark = matchMedia('(prefers-color-scheme: dark)');
+
+  const currentTheme = () => root.dataset.theme ?? (systemPrefersDark.matches ? 'dark' : 'light');
+  const otherTheme = () => (currentTheme() === 'dark' ? 'light' : 'dark');
+
+  const saveThemeIfStorageIsAvailable = (theme: string) => {
+    try {
+      localStorage.setItem('theme', theme);
+    } catch {
+      return;
+    }
+  };
+
+  if (button) {
+    const updateLabel = () => {
+      button.textContent = `Switch to ${otherTheme()} theme`;
+    };
+
+    button.addEventListener('click', () => {
+      root.dataset.theme = otherTheme();
+      saveThemeIfStorageIsAvailable(currentTheme());
+      updateLabel();
+    });
+    systemPrefersDark.addEventListener('change', updateLabel);
+
+    updateLabel();
+    button.hidden = false;
+  }
+</script>
+
+<style>
+  button {
+    padding: 0.5rem 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  button:hover {
+    color: var(--text);
+  }
+</style>

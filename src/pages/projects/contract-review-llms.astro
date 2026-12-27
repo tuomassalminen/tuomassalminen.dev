@@ -1,0 +1,141 @@
+---
+import { getEntry } from 'astro:content';
+import ScoreChart from '../../components/ScoreChart.astro';
+import Section from '../../components/Section.astro';
+import TwoColumns from '../../layouts/TwoColumns.astro';
+import { site } from '../../site';
+
+const { title, kind, year, links } = (await getEntry('projects', 'contract-review-llms'))!.data;
+
+const sections = [
+  { id: 'questions', label: 'What I studied' },
+  { id: 'method', label: 'How I tested it' },
+  { id: 'results', label: 'Results' },
+  { id: 'mistakes', label: 'What it still misses' },
+  { id: 'limits', label: 'Limits' },
+];
+---
+
+<TwoColumns
+  title={title}
+  description="My master’s thesis: how well language models find clauses in contracts, and how a fine-tuned small model beat a larger one."
+  sections={sections}
+  links={links}
+>
+  <Fragment slot="intro">
+    <a class="home" href="/">
+      {site.name}
+    </a>
+    <h1>{title}</h1>
+    <p class="kind">
+      {kind}, {year}
+    </p>
+  </Fragment>
+
+  <Section id="questions" title="What I studied">
+    <div class="prose">
+      <p>
+        Reviewing a contract often means looking for the same things every time: who the parties
+        are, when the contract ends, who can cancel it and what each side has promised. I studied
+        how well language models find them, how much fine-tuning improves the results, and which
+        clauses are the easiest and the hardest to find.
+      </p>
+      <p>
+        I wrote the thesis at Aalto University in collaboration with my employer, Visma Solutions
+        (now Netvisor Solutions).
+      </p>
+    </div>
+  </Section>
+
+  <Section id="method" title="How I tested it">
+    <div class="prose">
+      <p>
+        I used CUAD, a public dataset of 510 commercial contracts in which legal experts have marked
+        41 kinds of clauses. I left out a few very long contracts, trained on 405 and tested on 98
+        others.
+      </p>
+      <p>
+        Every model got the same 41 questions about each test contract, 4,018 in total. It had to
+        quote the right passage word for word, or recognise that the contract doesn’t have one.
+      </p>
+      <p>
+        I compared five models: GPT-4o and GPT-4o-mini, Llama 3.1 8B, and the older and much smaller
+        BERT and DistilBERT. I fine-tuned all of them except GPT-4o, which would have cost too much.
+      </p>
+      <p>
+        Whole contracts didn’t fit in memory when I was training Llama, so I trained it on summaries
+        written by GPT-4o instead, with the marked clauses kept in.
+      </p>
+    </div>
+  </Section>
+
+  <Section id="results" title="Results">
+    <p>The fine-tuned GPT-4o-mini came first on every measure, ahead of the larger GPT-4o.</p>
+    <ScoreChart />
+    <div class="prose">
+      <p>
+        The scores for all questions are high partly because in 71% of cases the contract has no
+        such clause, so even a model that always answered “not found” would score 71.3. The
+        questions that do have an answer show the differences better. On those, fine-tuning raised
+        GPT-4o-mini’s F1 score from 51.2 to 82.0.
+      </p>
+      <p>
+        DistilBERT did surprisingly well. It has only 66 million parameters and is light enough for
+        a home computer, but once fine-tuned it beat GPT-4o on those questions, 75.9 to 62.8.
+      </p>
+    </div>
+  </Section>
+
+  <Section id="mistakes" title="What it still misses">
+    <div class="prose">
+      <p>
+        Of the 1,154 clauses it should have found, GPT-4o-mini missed 331 before fine-tuning and 126
+        after. It always found the contract’s name and the parties.
+      </p>
+      <p>
+        Other clauses were much harder. It missed 10 of the 30 minimum commitments and 8 of the 16
+        volume restrictions, and sometimes gave an effective date when none was marked. I would let
+        it fill in the basic details, but have a person check the rest.
+      </p>
+    </div>
+  </Section>
+
+  <Section id="limits" title="Limits">
+    <div class="prose">
+      <p>
+        Llama’s scores say little about what the model could do with full contracts, because it was
+        trained on summaries and compressed to fit in memory.
+      </p>
+      <p>
+        All the contracts are in English and from the United States, so the results may not hold
+        elsewhere. The scores also don’t tell whether a lawyer would find the answers useful,
+        because I didn’t have lawyers evaluate them.
+      </p>
+      <p>
+        <a href="https://www.atticusprojectai.org/cuad">CUAD</a> is made by The Atticus Project and
+        shared under the <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>{' '}
+        licence.
+      </p>
+    </div>
+  </Section>
+</TwoColumns>
+
+<style>
+  .home {
+    display: inline-block;
+    margin-bottom: 1rem;
+    padding-block: 0.3rem;
+  }
+
+  h1 {
+    font-size: clamp(1.875rem, 1.6rem + 1.2vw, 2.25rem);
+    font-weight: 650;
+    letter-spacing: -0.025em;
+    line-height: 1.08;
+  }
+
+  .kind {
+    margin-top: 0.875rem;
+    color: var(--muted);
+  }
+</style>

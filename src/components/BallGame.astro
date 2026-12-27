@@ -1,0 +1,296 @@
+---
+const ballCounts = [100, 300, 1000, 3000];
+const defaultBallCount = 300;
+
+const touchButtons = [
+  { action: 'forward', label: 'Forward', arrow: '↑' },
+  { action: 'left', label: 'Left', arrow: '←' },
+  { action: 'backward', label: 'Back', arrow: '↓' },
+  { action: 'right', label: 'Right', arrow: '→' },
+];
+---
+
+<div data-ball-game>
+  <p data-unavailable>
+    The game needs JavaScript and WebGL 2, and your browser is missing one of them.
+  </p>
+
+  <div class="game" data-game hidden>
+    <canvas
+      tabindex="0"
+      role="application"
+      aria-label="Ball game"
+      aria-describedby="ball-game-instructions"
+    ></canvas>
+
+    <div class="touch" aria-hidden="true">
+      <div class="directions">
+        {touchButtons.map(({ action, label, arrow }) => (
+          <button type="button" tabindex="-1" class={action} data-action={action} title={label}>
+            {arrow}
+          </button>
+        ))}
+      </div>
+      <button type="button" tabindex="-1" data-action="jump">
+        Jump
+      </button>
+    </div>
+
+    <div class="row">
+      <button type="button" class="primary" data-play>
+        Play
+      </button>
+      <button type="button" data-restart>
+        Start over
+      </button>
+      <span>
+        <span data-balls-left></span> balls left
+      </span>
+    </div>
+
+    <p id="ball-game-instructions" class="note">
+      <span class="with-keyboard">
+        Press Play, then move with WASD or the arrow keys and jump with space. Drag to look around.
+      </span>
+      <span class="with-touch">Move and jump with the buttons. Drag sideways to look around.</span>
+    </p>
+
+    <div class="row settings" data-settings>
+      <fieldset>
+        <legend>Number of balls</legend>
+        {ballCounts.map((count) => (
+          <label>
+            <input
+              type="radio"
+              name="ball-count"
+              value={count}
+              checked={count === defaultBallCount}
+            />
+            {count.toLocaleString('en')}
+          </label>
+        ))}
+      </fieldset>
+      <label>
+        <input type="checkbox" data-collide checked /> Balls hit each other
+      </label>
+    </div>
+
+    <p class="note" data-cost></p>
+  </div>
+</div>
+
+<script>
+  import { createGame } from '../ball-game/game';
+  import type { Frame } from '../ball-game/messages';
+
+  const millisecondsBetweenReadouts = 250;
+
+  const root = document.querySelector<HTMLElement>('[data-ball-game]');
+  const canvas = root?.querySelector('canvas');
+  const gl = canvas?.getContext('webgl2');
+
+  if (root && canvas && gl) {
+    const find = <Kind extends HTMLElement>(selector: string) =>
+      root.querySelector<Kind>(selector)!;
+    const playButton = find<HTMLButtonElement>('[data-play]');
+    const ballsLeft = find('[data-balls-left]');
+    const cost = find('[data-cost]');
+    const ballsCollide = find<HTMLInputElement>('[data-collide]');
+
+    const describeCost = ({ pairs, stepMilliseconds }: Frame) => {
+      if (!ballsCollide.checked) return 'No pairs of balls to check.';
+      const pairsToCheck = `${pairs.toLocaleString('en')} pairs of balls to check in every step.`;
+      if (stepMilliseconds === undefined) return pairsToCheck;
+      return `${pairsToCheck} A step takes ${stepMilliseconds.toFixed(1)} ms on your device.`;
+    };
+
+    let lastReadoutAt = -Infinity;
+    const updateReadout = (frame: Frame) => {
+      const now = performance.now();
+      if (playing && now - lastReadoutAt < millisecondsBetweenReadouts) return;
+      lastReadoutAt = now;
+      ballsLeft.textContent = frame.ballsLeft.toLocaleString('en');
+      cost.textContent = describeCost(frame);
+    };
+
+    let playing = false;
+    const setPlaying = (value: boolean) => {
+      playing = value;
+      playButton.textContent = playing ? 'Pause' : 'Play';
+      game.setPlaying(playing);
+    };
+
+    find('[data-unavailable]').hidden = true;
+    find('[data-game]').hidden = false;
+
+    const game = createGame({
+      canvas,
+      gl,
+      touchButtons: root.querySelectorAll<HTMLElement>('[data-action]'),
+      readSettings: () => ({
+        ballCount: Number(find<HTMLInputElement>('[name="ball-count"]:checked').value),
+        ballsCollide: ballsCollide.checked,
+      }),
+      onFrame: updateReadout,
+    });
+
+    const focusGame = () => canvas.focus({ preventScroll: true });
+
+    let settingsAreUsedWithPointer = false;
+    const settings = find('[data-settings]');
+    settings.addEventListener('pointerdown', () => {
+      settingsAreUsedWithPointer = true;
+    });
+    settings.addEventListener('keydown', () => {
+      settingsAreUsedWithPointer = false;
+    });
+    settings.addEventListener('change', () => {
+      if (settingsAreUsedWithPointer) focusGame();
+    });
+
+    playButton.addEventListener('click', () => {
+      setPlaying(!playing);
+      if (playing) focusGame();
+    });
+    find('[data-restart]').addEventListener('click', () => {
+      game.restart();
+      focusGame();
+    });
+    for (const choice of root.querySelectorAll('[name="ball-count"]')) {
+      choice.addEventListener('change', game.restart);
+    }
+
+    new IntersectionObserver(([{ isIntersecting }]) => {
+      if (playing && !isIntersecting) setPlaying(false);
+    }).observe(canvas);
+  }
+</script>
+
+<style>
+  canvas {
+    --ball: light-dark(#7d7970, #b3b0a7);
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    max-height: 80vh;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+
+  canvas:active {
+    cursor: grabbing;
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  .settings {
+    align-items: end;
+    gap: 0.5rem 2.5rem;
+  }
+
+  button {
+    min-height: 2.75rem;
+    padding: 0.25rem 1rem;
+    border: 1px solid var(--muted);
+    border-radius: 4px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .primary {
+    min-width: 5.5rem;
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.25rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    padding: 0;
+    color: var(--muted);
+  }
+
+  label {
+    padding-block: 0.3rem;
+    cursor: pointer;
+  }
+
+  input {
+    accent-color: var(--accent);
+  }
+
+  .note {
+    margin-top: 0.75rem;
+    color: var(--muted);
+  }
+
+  .touch,
+  .with-touch {
+    display: none;
+  }
+
+  @media (pointer: coarse) {
+    .touch {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      margin-top: 1rem;
+    }
+
+    .with-touch {
+      display: inline;
+    }
+
+    .with-keyboard {
+      display: none;
+    }
+  }
+
+  .touch button {
+    min-width: 3.25rem;
+    min-height: 3.25rem;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .directions {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 0.25rem;
+  }
+
+  .forward {
+    grid-column: 2;
+  }
+
+  .left {
+    grid-column: 1;
+  }
+
+  @media print {
+    .game {
+      display: none;
+    }
+  }
+</style>

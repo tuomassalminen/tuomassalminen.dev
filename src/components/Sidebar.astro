@@ -1,0 +1,166 @@
+---
+import ThemeToggle from './ThemeToggle.astro';
+
+interface Props {
+  sections: readonly { id: string; label: string }[];
+  links: readonly { label: string; href: string }[];
+}
+
+const { sections, links } = Astro.props;
+---
+
+<header class="sidebar">
+  <div>
+    <slot />
+  </div>
+
+  <nav aria-label="Sections">
+    <ul>
+      {sections.map(({ id, label }) => (
+        <li>
+          <a href={`#${id}`}>{label}</a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+
+  <div class="foot">
+    <ul class="links">
+      {links.map(({ label, href }) => (
+        <li>
+          <a href={href}>{label}</a>
+        </li>
+      ))}
+    </ul>
+    <ThemeToggle />
+  </div>
+</header>
+
+<script>
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('nav a[href^="#"]')];
+  const targetId = (link: HTMLAnchorElement) => link.hash.slice(1);
+  const sections = links
+    .map((link) => document.getElementById(targetId(link)))
+    .filter((section) => section !== null);
+
+  let followedId = location.hash.slice(1);
+
+  const scrollProgress = () => {
+    const scrollableHeight = document.documentElement.scrollHeight - innerHeight;
+    return scrollableHeight > 0 ? scrollY / scrollableHeight : 0;
+  };
+
+  const sectionIdAtScrollPosition = () => {
+    const readingLine = Math.ceil(scrollProgress() * innerHeight) + 1;
+    const started = sections.filter(
+      (section) => section.getBoundingClientRect().top <= readingLine,
+    );
+    return (started.at(-1) ?? sections[0])?.id;
+  };
+
+  const markCurrentSection = () => {
+    const followedSection = sections.find(({ id }) => id === followedId);
+    const currentId = followedSection?.id ?? sectionIdAtScrollPosition();
+    for (const link of links) {
+      if (targetId(link) === currentId) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    }
+  };
+
+  const forgetFollowedLink = () => {
+    followedId = '';
+  };
+
+  let updateIsScheduled = false;
+  const markCurrentSectionOnNextFrame = () => {
+    if (updateIsScheduled) return;
+    updateIsScheduled = true;
+    requestAnimationFrame(() => {
+      updateIsScheduled = false;
+      markCurrentSection();
+    });
+  };
+
+  for (const visitorAction of ['wheel', 'touchmove', 'pointerdown', 'keydown']) {
+    addEventListener(visitorAction, forgetFollowedLink, { passive: true });
+  }
+  for (const link of links) {
+    link.addEventListener('click', () => {
+      followedId = targetId(link);
+      markCurrentSection();
+    });
+  }
+  addEventListener('scroll', markCurrentSectionOnNextFrame, { passive: true });
+  addEventListener('resize', markCurrentSectionOnNextFrame);
+  markCurrentSection();
+</script>
+
+<style>
+  .sidebar {
+    display: grid;
+    gap: 2rem;
+  }
+
+  nav ul,
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.25rem;
+  }
+
+  nav a,
+  .links a {
+    display: inline-block;
+    padding-block: 0.3rem;
+  }
+
+  nav a {
+    color: var(--muted);
+    text-decoration: none;
+  }
+
+  nav a:hover {
+    color: var(--text);
+  }
+
+  .foot {
+    display: grid;
+    gap: 0.25rem;
+    justify-items: start;
+  }
+
+  @media (min-width: 60rem) {
+    .sidebar {
+      align-content: start;
+      gap: clamp(1.25rem, 4.5vh, 3rem);
+      padding-block: var(--columns-top) clamp(1.5rem, 5vh, 3rem);
+    }
+
+    nav ul {
+      display: grid;
+    }
+
+    nav a {
+      padding-block: 0.15rem;
+    }
+
+    nav a[aria-current] {
+      color: var(--text);
+      font-weight: 600;
+    }
+  }
+
+  @media (min-width: 60rem) and (min-height: 40rem) {
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      grid-template-rows: auto auto 1fr;
+      overflow-y: auto;
+    }
+
+    .foot {
+      align-self: end;
+    }
+  }
+</style>
